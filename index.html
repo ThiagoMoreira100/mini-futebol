@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Football Manager Avançado</title>
+<style>
+  body { font-family: Arial; background: #111; color: #fff; text-align: center; margin:0; padding:0;}
+  h1 { color: #00ff6a; margin: 20px 0; }
+  .menu { display: flex; flex-direction: column; gap: 10px; margin: 20px auto; width: 250px; }
+  button { padding: 12px; font-size: 16px; border-radius: 8px; border: none; background: #00ff6a; color: #000; cursor: pointer; transition: 0.2s; }
+  button:hover { background: #00cc50; }
+  .box { border: 2px solid #00ff6a; padding: 15px; margin: 20px auto; width: 90%; max-width: 500px; border-radius: 10px; background: #222; }
+  .jogador { text-align:left; margin-bottom: 10px; }
+  .barra { height: 10px; background: #555; border-radius: 5px; overflow: hidden; margin: 3px 0; }
+  .barra-interna { height: 100%; background: #00ff6a; width: 0%; }
+  select { padding: 6px; font-size: 14px; margin-top: 10px; border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<h1>Mini Football Manager</h1>
+
+<div class="menu">
+  <button onclick="mostrarElenco()">📋 Mostrar Elenco</button>
+  <button onclick="mostrarTreinar()">💪 Treinar Jogador</button>
+  <button onclick="jogarPartida()">⚽ Jogar Partida</button>
+  <button onclick="mercadoTransferencias()">🛒 Mercado</button>
+  <button onclick="mostrarVender()">💸 Vender Jogador</button>
+</div>
+
+<div id="output" class="box"></div>
+
+<script>
+let jogadores = [
+  {nome:"Carlos",ataque:70,defesa:60,resistencia:65,moral:80},
+  {nome:"Rafael",ataque:65,defesa:55,resistencia:70,moral:75},
+  {nome:"João",ataque:60,defesa:75,resistencia:60,moral:85},
+  {nome:"Pedro",ataque:68,defesa:62,resistencia:67,moral:78},
+  {nome:"Lucas",ataque:72,defesa:58,resistencia:66,moral:82}
+];
+
+let dinheiro = 100;
+let vitorias = 0;
+
+function atualizarStatus() {
+  return `<p>💰 Dinheiro: $${dinheiro} | 🏆 Vitórias: ${vitorias}</p>`;
+}
+
+function criarBarra(valor){
+  let pct = Math.min(valor,100);
+  return `<div class="barra"><div class="barra-interna" style="width:${pct}%;"></div></div>`;
+}
+
+function mostrarElenco() {
+  let html = `<h2>Elenco</h2>`;
+  jogadores.forEach(j => {
+    html += `<div class="jogador"><b>${j.nome}</b>`;
+    html += `<p>Ataque: ${criarBarra(j.ataque)}</p>`;
+    html += `<p>Defesa: ${criarBarra(j.defesa)}</p>`;
+    html += `<p>Resistência: ${criarBarra(j.resistencia)}</p>`;
+    html += `<p>Moral: ${criarBarra(j.moral)}</p></div>`;
+  });
+  html += atualizarStatus();
+  document.getElementById("output").innerHTML = html;
+}
+
+function mostrarTreinar() {
+  let html = `<h2>Treinar Jogador</h2>`;
+  html += `<p>Selecione o jogador e o atributo:</p>`;
+  html += `<select id="selectJogador">`;
+  jogadores.forEach((j, idx)=>html+=`<option value="${idx}">${j.nome}</option>`);
+  html += `</select><br>`;
+  html += `<select id="selectAtributo">
+            <option value="ataque">Ataque</option>
+            <option value="defesa">Defesa</option>
+            <option value="resistencia">Resistência</option>
+           </select><br><br>`;
+  html += `<button onclick="treinarJogador()">Treinar</button>`;
+  document.getElementById("output").innerHTML = html;
+}
+
+function treinarJogador() {
+  let idx = document.getElementById("selectJogador").value;
+  let atributo = document.getElementById("selectAtributo").value;
+  jogadores[idx][atributo] += 5;
+  if(jogadores[idx][atributo]>100) jogadores[idx][atributo]=100;
+  dinheiro -= 10;
+  mostrarElenco();
+}
+
+function jogarPartida() {
+  let evento = Math.random();
+  if(evento<0.2){
+    let idx=Math.floor(Math.random()*jogadores.length);
+    jogadores[idx].moral-=10;
+    if(jogadores[idx].moral<0) jogadores[idx].moral=0;
+    document.getElementById("output").innerHTML = `<p>😢 ${jogadores[idx].nome} se lesionou! Moral -10</p>${atualizarStatus()}`;
+    return;
+  }
+
+  let forcaTime = jogadores.reduce((s,j)=>s+j.ataque+j.defesa+j.resistencia+j.moral/10,0);
+  let forcaOponente = Math.floor(Math.random()*1000)+800;
+  if(forcaTime>forcaOponente){
+    vitorias++; dinheiro+=50;
+    document.getElementById("output").innerHTML = `<p>🎉 Vitória! Você ganhou $50</p>${atualizarStatus()}`;
+  } else {
+    dinheiro-=20;
+    document.getElementById("output").innerHTML = `<p>😢 Derrota! Você perdeu $20</p>${atualizarStatus()}`;
+  }
+  mostrarElenco();
+}
+
+function mercadoTransferencias() {
+  let preco=Math.floor(Math.random()*50)+20;
+  let nomeNovo=`Jogador${Math.floor(Math.random()*100)}`;
+  if(dinheiro>=preco){
+    jogadores.push({nome:nomeNovo,ataque:Math.floor(Math.random()*30)+60,defesa:Math.floor(Math.random()*30)+60,resistencia:Math.floor(Math.random()*30)+60,moral:80});
+    dinheiro-=preco;
+    document.getElementById("output").innerHTML=`<p>🛒 Comprou ${nomeNovo} por $${preco}</p>${atualizarStatus()}`;
+  } else {
+    document.getElementById("output").innerHTML=`<p>❌ Dinheiro insuficiente para contratar ${nomeNovo} (custa $${preco})</p>${atualizarStatus()}`;
+  }
+  mostrarElenco();
+}
+
+function mostrarVender() {
+  let html = `<h2>Vender Jogador</h2>`;
+  html += `<p>Selecione o jogador:</p>`;
+  html += `<select id="selectVender">`;
+  jogadores.forEach((j,idx)=>html+=`<option value="${idx}">${j.nome}</option>`);
+  html += `</select><br><br>`;
+  html += `<button onclick="venderJogador()">Vender</button>`;
+  document.getElementById("output").innerHTML = html;
+}
+
+function venderJogador() {
+  let idx=document.getElementById("selectVender").value;
+  let precoVenda=Math.floor(Math.random()*50)+20;
+  dinheiro+=precoVenda;
+  let vendido=jogadores.splice(idx,1);
+  document.getElementById("output").innerHTML=`<p>💸 Vendeu ${vendido[0].nome} por $${precoVenda}</p>${atualizarStatus()}`;
+  mostrarElenco();
+}
+
+// Mostrar elenco inicial
+mostrarElenco();
+</script>
+
+</body>
+</html>
